@@ -1,0 +1,31 @@
+name: Build Dust Dream (Mac)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DDD_FORMATS="AU;VST3"
+
+      - name: Build
+        run: cmake --build build --config Release -j4
+
+      - name: Sign and package
+        run: |
+          mkdir out
+          cp -R "build/DustDream_artefacts/Release/AU/Dust Dream.component" out/
+          cp -R "build/DustDream_artefacts/Release/VST3/Dust Dream.vst3" out/
+          codesign --force --deep -s - "out/Dust Dream.component"
+          codesign --force --deep -s - "out/Dust Dream.vst3"
+          cd out && zip -r -y ../DustDream-mac.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DustDream-mac
+          path: DustDream-mac.zip
